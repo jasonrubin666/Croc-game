@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crocodile Teeth Game</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a6b3c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', sans-serif;
+    overflow: hidden;
+  }
+
+  .game-container {
+    width: 360px;
+    height: 640px;
+    background: linear-gradient(180deg, #0d4f2b 0%, #1a6b3c 40%, #2e8b57 100%);
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0,0,0,0.5);
+  }
+
+  .title {
+    text-align: center;
+    color: #ffd700;
+    font-size: 24px;
+    font-weight: 900;
+    padding-top: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+    letter-spacing: 1px;
+  }
+
+  .turn-info {
+    text-align: center;
+    color: #fff;
+    font-size: 16px;
+    margin-top: 6px;
+    min-height: 24px;
+  }
+
+  .croc-scene {
+    position: relative;
+    width: 100%;
+    height: 420px;
+    margin-top: 10px;
+  }
+
+  .croc-scene svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .tooth {
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.3s ease;
+  }
+
+  .tooth:hover {
+    transform: scale(1.15);
+    filter: brightness(1.2);
+  }
+
+  .tooth.gone {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 20px;
+    margin-top: 8px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s;
+    text-transform: uppercase;
+  }
+
+  .btn:active { transform: scale(0.95); }
+
+  .btn-reset {
+    background: #ffd700;
+    color: #1a4d2e;
+  }
+
+  .teeth-left {
+    text-align: center;
+    color: rgba(255,255,255,0.7);
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  /* Chomp overlay */
+  .chomp-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(180, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .chomp-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .chomp-overlay .chomp-text {
+    color: #fff;
+    font-size: 42px;
+    font-weight: 900;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.6);
+    animation: shake 0.4s ease-in-out infinite;
+  }
+
+  .chomp-overlay .chomp-sub {
+    color: #ffd700;
+    font-size: 18px;
+    margin-top: 12px;
+    font-weight: 700;
+  }
+
+  .chomp-overlay .btn {
+    margin-top: 30px;
+    background: #fff;
+    color: #b00;
+    font-size: 16px;
+    padding: 12px 32px;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-2deg); }
+    75% { transform: translateX(6px) rotate(2deg); }
+  }
+
+  @keyframes jawClose {
+    0% { transform: rotate(0deg); }
+    30% { transform: rotate(12deg); }
+    50% { transform: rotate(12deg); }
+    80% { transform: rotate(0deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  .jaw-closing .upper-jaw {
+    animation: jawCloseUpper 0.5s ease-in-out;
+    transform-origin: 180px 200px;
+  }
+
+  .jaw-closing .lower-jaw {
+    animation: jawCloseLower 0.5s ease-in-out;
+    transform-origin: 180px 280px;
+  }
+
+  @keyframes jawCloseUpper {
+    0% { transform: rotate(0deg); }
+    40% { transform: rotate(8deg); }
+    60% { transform: rotate(8deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  @keyframes jawCloseLower {
+    0% { transform: rotate(0deg); }
+    40% { transform: rotate(-8deg); }
+    60% { transform: rotate(-8deg); }
+    100% { transform: rotate(0deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <div class="title">CROC CHOMP!</div>
+  <div class="turn-info" id="turnInfo">Pick a tooth!</div>
+
+  <div class="croc-scene" id="crocScene">
+    <svg viewBox="0 0 360 420" id="crocSvg">
+      <!-- Crocodile body / head background -->
+      <ellipse cx="180" cy="260" rx="160" ry="120" fill="#4CAF50" />
+
+      <!-- Upper jaw -->
+      <g class="upper-jaw">
+        <!-- Upper jaw shape -->
+        <path d="M 30 240 Q 30 140 180 120 Q 330 140 330 240 Z" fill="#4CAF50" stroke="#388E3C" stroke-width="3"/>
+        <!-- Upper jaw ridge bumps -->
+        <ellipse cx="100" cy="145" rx="18" ry="10" fill="#43A047"/>
+        <ellipse cx="145" cy="132" rx="16" ry="9" fill="#43A047"/>
+        <ellipse cx="190" cy="128" rx="16" ry="9" fill="#43A047"/>
+        <ellipse cx="235" cy="132" rx="16" ry="9" fill="#43A047"/>
+        <ellipse cx="275" cy="145" rx="18" ry="10" fill="#43A047"/>
+        <!-- Nostrils -->
+        <ellipse cx="155" cy="150" rx="8" ry="6" fill="#2E7D32"/>
+        <ellipse cx="205" cy="150" rx="8" ry="6" fill="#2E7D32"/>
+        <!-- Eyes -->
+        <circle cx="120" cy="175" r="22" fill="#fff" stroke="#388E3C" stroke-width="2"/>
+        <circle cx="240" cy="175" r="22" fill="#fff" stroke="#388E3C" stroke-width="2"/>
+        <circle cx="124" cy="178" r="12" fill="#222"/>
+        <circle cx="244" cy="178" r="12" fill="#222"/>
+        <circle cx="128" cy="173" r="5" fill="#fff"/>
+        <circle cx="248" cy="173" r="5" fill="#fff"/>
+        <!-- Eyebrow ridges -->
+        <path d="M 98 158 Q 120 148 142 158" fill="none" stroke="#388E3C" stroke-width="3" stroke-linecap="round"/>
+        <path d="M 218 158 Q 240 148 262 158" fill="none" stroke="#388E3C" stroke-width="3" stroke-linecap="round"/>
+        <!-- Upper teeth row -->
+        <g id="upperTeeth"></g>
+        <!-- Inner mouth (upper) -->
+        <path d="M 55 240 Q 180 235 305 240 L 305 242 Q 180 237 55 242 Z" fill="#c62828"/>
+      </g>
+
+      <!-- Lower jaw -->
+      <g class="lower-jaw">
+        <!-- Lower jaw shape -->
+        <path d="M 30 260 Q 30 370 180 385 Q 330 370 330 260 Z" fill="#4CAF50" stroke="#388E3C" stroke-width="3"/>
+        <!-- Belly / chin lighter area -->
+        <path d="M 70 270 Q 70 350 180 365 Q 290 350 290 270 Z" fill="#66BB6A"/>
+        <!-- Lower teeth row -->
+        <g id="lowerTeeth"></g>
+        <!-- Inner mouth (lower) -->
+        <path d="M 55 260 Q 180 265 305 260 L 305 258 Q 180 263 55 258 Z" fill="#c62828"/>
+      </g>
+
+      <!-- Mouth interior -->
+      <rect x="55" y="238" width="250" height="24" rx="4" fill="#b71c1c" opacity="0.7"/>
+
+      <!-- Tongue -->
+      <ellipse cx="180" cy="300" rx="40" ry="20" fill="#e53935" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-reset" onclick="resetGame()">New Game</button>
+  </div>
+  <div class="teeth-left" id="teethLeft">16 teeth remaining</div>
+
+  <!-- Chomp overlay -->
+  <div class="chomp-overlay" id="chompOverlay">
+    <div class="chomp-text">CHOMP!</div>
+    <div class="chomp-sub">The croc got you!</div>
+    <button class="btn" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+const TOTAL_TEETH = 16;
+const UPPER_COUNT = 8;
+const LOWER_COUNT = 8;
+
+let teethState = []; // true = still present
+let trapIndex = -1;
+let teethRemaining = TOTAL_TEETH;
+let gameOver = false;
+
+// Positions for upper teeth (curved along upper jaw)
+function upperToothPos(i) {
+  const t = (i + 0.5) / UPPER_COUNT;
+  const angle = Math.PI + t * Math.PI; // from left to right along the upper arc
+  const cx = 180 + Math.cos(angle) * 120;
+  const cy = 238;
+  return { cx, cy, upper: true };
+}
+
+// Positions for lower teeth (curved along lower jaw)
+function lowerToothPos(i) {
+  const t = (i + 0.5) / LOWER_COUNT;
+  const angle = t * Math.PI; // from left to right along lower arc
+  const cx = 180 + Math.cos(angle) * 120;
+  const cy = 262;
+  return { cx, cy, upper: false };
+}
+
+function createToothElement(index, pos) {
+  const ns = "http://www.w3.org/2000/svg";
+  const g = document.createElementNS(ns, "g");
+  g.classList.add("tooth");
+  g.dataset.index = index;
+
+  const w = 22, h = pos.upper ? 28 : 28;
+  const x = pos.cx - w / 2;
+  const y = pos.upper ? pos.cy - h : pos.cy;
+
+  // Tooth shape - triangular with rounded top
+  const path = document.createElementNS(ns, "path");
+  if (pos.upper) {
+    // Points down
+    path.setAttribute("d", `M ${x} ${y + 6} Q ${x} ${y} ${x + w/2} ${y} Q ${x + w} ${y} ${x + w} ${y + 6} L ${pos.cx + 2} ${y + h} L ${pos.cx - 2} ${y + h} Z`);
+  } else {
+    // Points up
+    path.setAttribute("d", `M ${x} ${y + h - 6} Q ${x} ${y + h} ${x + w/2} ${y + h} Q ${x + w} ${y + h} ${x + w} ${y + h - 6} L ${pos.cx + 2} ${y} L ${pos.cx - 2} ${y} Z`);
+  }
+  path.setAttribute("fill", "#fff");
+  path.setAttribute("stroke", "#ddd");
+  path.setAttribute("stroke-width", "1");
+
+  g.appendChild(path);
+
+  // Click handler
+  g.addEventListener("click", () => onToothClick(index));
+
+  return g;
+}
+
+function buildTeeth() {
+  const upperG = document.getElementById("upperTeeth");
+  const lowerG = document.getElementById("lowerTeeth");
+  upperG.innerHTML = "";
+  lowerG.innerHTML = "";
+
+  for (let i = 0; i < UPPER_COUNT; i++) {
+    const pos = upperToothPos(i);
+    const el = createToothElement(i, pos);
+    if (!teethState[i]) el.classList.add("gone");
+    upperG.appendChild(el);
+  }
+
+  for (let i = 0; i < LOWER_COUNT; i++) {
+    const pos = lowerToothPos(i);
+    const el = createToothElement(UPPER_COUNT + i, pos);
+    if (!teethState[UPPER_COUNT + i]) el.classList.add("gone");
+    lowerG.appendChild(el);
+  }
+}
+
+function onToothClick(index) {
+  if (gameOver || !teethState[index]) return;
+
+  teethState[index] = false;
+  teethRemaining--;
+
+  if (index === trapIndex) {
+    // CHOMP!
+    gameOver = true;
+    document.getElementById("crocSvg").classList.add("jaw-closing");
+    setTimeout(() => {
+      document.getElementById("chompOverlay").classList.add("active");
+      document.getElementById("crocSvg").classList.remove("jaw-closing");
+    }, 500);
+    document.getElementById("turnInfo").textContent = "CHOMP! Game over!";
+  } else {
+    // Safe - remove tooth
+    buildTeeth();
+    document.getElementById("turnInfo").textContent = "Safe! Next player, pick a tooth!";
+    document.getElementById("teethLeft").textContent = `${teethRemaining} teeth remaining`;
+
+    // If all non-trap teeth removed, everyone wins
+    if (teethRemaining === 1) {
+      gameOver = true;
+      document.getElementById("turnInfo").textContent = "Everyone survived! 🎉";
+    }
+  }
+}
+
+function resetGame() {
+  teethState = new Array(TOTAL_TEETH).fill(true);
+  trapIndex = Math.floor(Math.random() * TOTAL_TEETH);
+  teethRemaining = TOTAL_TEETH;
+  gameOver = false;
+
+  document.getElementById("chompOverlay").classList.remove("active");
+  document.getElementById("crocSvg").classList.remove("jaw-closing");
+  document.getElementById("turnInfo").textContent = "Pick a tooth!";
+  document.getElementById("teethLeft").textContent = `${TOTAL_TEETH} teeth remaining`;
+
+  buildTeeth();
+}
+
+// Init
+resetGame();
+</script>
+
+</body>
+</html>
